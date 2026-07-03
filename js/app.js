@@ -1,214 +1,61 @@
 // I-Ching Oracle — Application Logic
-// Social-powered: share to earn readings. No payment needed.
+// Share-to-earn: must actually share on the platform to earn +1 reading
 
-const CREDITS_KEY = 'iching_v2';
+const CREDITS_KEY = 'iching_v3';
 const DAILY_FREE = 3;
-const MAX_BONUS = 5; // max bonus readings from sharing
+const SHARE_MIN_SECONDS = 5; // must stay on share page at least 5s to earn
 const SITE_URL = 'https://azumilove.github.io/iching-oracle';
 
-// Share platforms — each gives +1 reading once per day
 const PLATFORMS = [
-  { id: 'twitter',  name: 'X / Twitter',    icon: '𝕏', color: '#1a1a1a' },
-  { id: 'facebook', name: 'Facebook',        icon: 'f', color: '#1877F2' },
-  { id: 'reddit',   name: 'Reddit',          icon: '⟐', color: '#FF4500' },
-  { id: 'whatsapp', name: 'WhatsApp',        icon: '💬', color: '#25D366' },
-  { id: 'telegram', name: 'Telegram',        icon: '✈', color: '#26A5E4' },
-  { id: 'copy',     name: 'Copy Link',       icon: '📋', color: '#5a7a6a' },
+  { id: 'twitter',  name: 'X / Twitter', icon: '𝕏', color: '#1a1a1a' },
+  { id: 'facebook', name: 'Facebook',     icon: 'f', color: '#1877F2' },
+  { id: 'reddit',   name: 'Reddit',       icon: '⟐', color: '#FF4500' },
+  { id: 'whatsapp', name: 'WhatsApp',     icon: '💬', color: '#25D366' },
+  { id: 'telegram', name: 'Telegram',     icon: '✈', color: '#26A5E4' },
+  { id: 'copy',     name: 'Copy Link',    icon: '📋', color: '#5a7a6a' },
 ];
 
-// AdSense config — replace with your publisher ID when approved
-const ADSENSE_ID = 'ca-pub-XXXXXXXXXXXXXXXX'; // ← replace after Google approval
-
+// --- State ---
 function getState() {
   const raw = localStorage.getItem(CREDITS_KEY);
-  const def = { free: DAILY_FREE, sharedToday: {}, lastReset: today() };
+  const def = { free: DAILY_FREE, earned: 0, used: 0, sharedToday: {}, lastReset: today() };
   if (!raw) return def;
   try {
     const data = JSON.parse(raw);
-    if (data.lastReset !== today()) {
-      return { ...def };
-    }
-    // migrate old format
+    if (data.lastReset !== today()) return { ...def };
     if (!data.sharedToday) data.sharedToday = {};
+    if (data.earned === undefined) data.earned = Object.keys(data.sharedToday).length;
+    if (data.used === undefined) data.used = 0;
     return data;
   } catch(e) { return def; }
 }
 
-function saveState(s) {
-  localStorage.setItem(CREDITS_KEY, JSON.stringify(s));
-}
-
+function saveState(s) { localStorage.setItem(CREDITS_KEY, JSON.stringify(s)); }
 function today() { return new Date().toISOString().split('T')[0]; }
-
-function bonusReadings() {
-  const s = getState();
-  return Object.keys(s.sharedToday).length;
-}
 
 function availableReadings() {
   const s = getState();
-  return s.free + bonusReadings();
+  return s.free + s.earned - s.used;
 }
 
 function consumeReading() {
   const s = getState();
-  if (s.free > 0) {
-    s.free--;
-    saveState(s);
-    return true;
-  }
-  // bonus readings are not "consumed" — they're earned permanently for today
-  // once you have bonus, free runs out first; bonus is your safety net
-  if (bonusReadings() > 0) {
-    // bonus readings are not decremented — they represent "extra today"
-    saveState(s);
-    return true;
-  }
-  return false;
-}
-
-function shareAndEarn(platformId) {
-  const s = getState();
-  if (s.sharedToday[platformId]) return false; // already shared here today
-  s.sharedToday[platformId] = true;
+  const avail = s.free + s.earned - s.used;
+  if (avail <= 0) return false;
+  if (s.free > 0) { s.free--; }
+  else { s.used++; }
   saveState(s);
-  updateCreditBadge();
   return true;
 }
 
-// === Share Modal w/ "earn readings" ===
-function showCreditModal() {
-  const existing = document.getElementById('credit-modal');
-  if (existing) existing.remove();
-
+function earnFromShare(platformId) {
   const s = getState();
-  const total = availableReadings();
-  const bonus = bonusReadings();
-
-  const platformButtons = PLATFORMS.map(p => {
-    const earned = s.sharedToday[p.id];
-    return `
-      <button class="share-platform-btn ${earned ? 'earned' : ''}"
-              ${earned ? 'disabled' : ''}
-              onclick="doShare('${p.id}')"
-              style="border-left:3px solid ${p.color};">
-        <span class="platform-icon">${p.icon}</span>
-        <span class="platform-name">${p.name}</span>
-        <span class="platform-status">${earned ? '✓ Earned' : '+1 reading'}</span>
-      </button>`;
-  }).join('');
-
-  const overlay = document.createElement('div');
-  overlay.id = 'credit-modal';
-  overlay.className = 'modal-overlay';
-  overlay.innerHTML = `
-    <div class="modal" style="max-width:480px;">
-      <button class="modal-close" onclick="document.getElementById('credit-modal').remove()">✕</button>
-
-      <h3 style="margin-bottom:0.5rem;">${total > 0 ? 'Your Readings Today' : 'Out of Readings'}</h3>
-
-      <div class="credit-display">
-        <div class="credit-row">
-          <span>☀ Free Daily</span>
-          <span>${s.free} / ${DAILY_FREE}</span>
-        </div>
-        <div class="credit-row">
-          <span>🔗 Earned from Sharing</span>
-          <span>${bonus} / ${MAX_BONUS}</span>
-        </div>
-        <div class="credit-row" style="font-weight:600;border-top:1px solid var(--ink-5);padding-top:0.5rem;margin-top:0.3rem;">
-          <span>Total Available</span>
-          <span style="color:var(--cinnabar);">${total}</span>
-        </div>
-      </div>
-
-      ${total === 0 ? `
-        <p style="color:var(--ink-3);font-style:italic;text-align:center;margin:1rem 0;">
-          Your free readings are done for today.<br>Share to earn more — each platform gives +1.
-        </p>
-      ` : ''}
-
-      <p style="font-size:0.8rem;color:var(--ink-4);text-align:center;margin:1rem 0 0.5rem;letter-spacing:0.06em;">
-        SHARE TO EARN MORE READINGS
-      </p>
-      <p style="font-size:0.7rem;color:var(--ink-4);text-align:center;margin-bottom:0.8rem;">
-        Each platform you share on gives <strong>+1 reading</strong> today (max ${MAX_BONUS} bonus)
-      </p>
-
-      <div class="share-platforms">
-        ${platformButtons}
-      </div>
-
-      <p style="margin-top:1.2rem;font-size:0.7rem;color:var(--ink-4);text-align:center;">
-        Free readings reset daily at midnight UTC. Earned bonus also resets.
-      </p>
-    </div>
-  `;
-
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.remove();
-  });
-  document.body.appendChild(overlay);
-}
-
-function doShare(platformId) {
-  const shareMsg = buildShareMessage();
-  const encodedMsg = encodeURIComponent(shareMsg.text);
-  const encodedUrl = encodeURIComponent(SITE_URL);
-
-  let shareUrl;
-  switch (platformId) {
-    case 'twitter':
-      shareUrl = `https://twitter.com/intent/tweet?text=${encodedMsg}&url=${encodedUrl}`;
-      break;
-    case 'facebook':
-      shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedMsg}`;
-      break;
-    case 'reddit':
-      shareUrl = `https://www.reddit.com/submit?url=${encodedUrl}&title=${encodeURIComponent(shareMsg.title)}`;
-      break;
-    case 'whatsapp':
-      shareUrl = `https://wa.me/?text=${encodeURIComponent(shareMsg.text + ' ' + SITE_URL)}`;
-      break;
-    case 'telegram':
-      shareUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedMsg}`;
-      break;
-    case 'copy':
-      navigator.clipboard.writeText(shareMsg.text + ' ' + SITE_URL).then(() => {
-        onShareDone(platformId);
-      }).catch(() => {});
-      return; // no window.open for copy
-  }
-
-  // Open share window
-  window.open(shareUrl, '_blank', 'width=600,height=400');
-
-  // Mark as earned (assume user completed share)
-  onShareDone(platformId);
-}
-
-function onShareDone(platformId) {
-  const earned = shareAndEarn(platformId);
-  if (earned) {
-    showToast(`✓ +1 reading earned from sharing!`);
-    // Refresh modal
-    const modal = document.getElementById('credit-modal');
-    if (modal) {
-      modal.remove();
-      showCreditModal();
-    }
-  }
-}
-
-function buildShareMessage() {
-  const hex = divinationState.result;
-  const text = hex
-    ? `I cast Hexagram ${hex.n}: "${hex.name}" — "${hex.judgment}"\n\nConsult the ancient I-Ching yourself:`
-    : `I just consulted the I-Ching Oracle — an ancient Chinese wisdom tool. Cast your own coins in an ink-wash temple:\n\n`;
-  const title = hex
-    ? `I-Ching Oracle: Hexagram ${hex.n} — ${hex.name}`
-    : 'I-Ching Oracle — Ancient Chinese Wisdom';
-  return { text, title };
+  if (s.sharedToday[platformId]) return false;
+  s.sharedToday[platformId] = true;
+  s.earned++;
+  saveState(s);
+  updateCreditBadge();
+  return true;
 }
 
 function updateCreditBadge() {
@@ -216,7 +63,252 @@ function updateCreditBadge() {
   if (badge) badge.textContent = availableReadings();
 }
 
-// === Navigation ===
+// --- Share Modal (center popup, verifies real sharing) ---
+let activeSharePopups = {}; // { platformId: { window, startedAt } }
+let shareCloseWatcher = null;
+
+function getShareText() {
+  const hex = divinationState.result;
+  if (hex) {
+    return {
+      title: `I-Ching Oracle: Hexagram ${hex.n} — ${hex.name}`,
+      body: `I cast Hexagram ${hex.n}: "${hex.name}" — "${hex.judgment}"\n\nConsult the ancient I-Ching yourself:`,
+    };
+  }
+  return {
+    title: 'I-Ching Oracle — Ancient Chinese Wisdom',
+    body: 'I just consulted the I-Ching Oracle — an ancient Chinese wisdom tool. Cast your own coins in an ink-wash temple:',
+  };
+}
+
+function showCreditModal() {
+  const existing = document.getElementById('credit-modal');
+  if (existing) existing.remove();
+
+  const s = getState();
+  const total = availableReadings();
+  const platformsHTML = PLATFORMS.map(p => {
+    const earned = s.sharedToday[p.id];
+    return `
+      <button class="share-platform-btn ${earned ? 'earned' : ''}"
+              data-platform="${p.id}"
+              ${earned ? 'disabled' : ''}
+              style="border-left:3px solid ${p.color};${earned ? '' : 'cursor:pointer'}">
+        <span class="platform-icon">${p.icon}</span>
+        <span class="platform-name">${p.name}</span>
+        <span class="platform-status">${earned ? '✓ Earned' : '+1 reading'}</span>
+        <span class="platform-timer" data-timer="${p.id}" style="display:none"></span>
+      </button>`;
+  }).join('');
+
+  const overlay = document.createElement('div');
+  overlay.id = 'credit-modal';
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:440px;">
+      <button class="modal-close" id="credit-modal-x">✕</button>
+      <h3 style="text-align:center;margin-bottom:0.3rem;">☯ Readings Today</h3>
+      <div class="credit-display">
+        <div class="credit-row">
+          <span>☀ Free Daily</span>
+          <span>${s.free} / ${DAILY_FREE}</span>
+        </div>
+        <div class="credit-row">
+          <span>🔗 Earned (sharing)</span>
+          <span>${s.earned} used ${s.used}</span>
+        </div>
+        <div class="credit-row" style="font-weight:600;border-top:1px solid var(--ink-5);padding-top:0.5rem;margin-top:0.3rem;">
+          <span>Available Now</span>
+          <span style="color:var(--cinnabar);font-size:1.3rem;">${total}</span>
+        </div>
+      </div>
+
+      ${total === 0 ? `
+        <p style="color:var(--cinnabar);text-align:center;margin:1rem 0;font-style:italic;">
+          You've used all your readings for today.<br>Share to earn more — each platform gives +1.
+        </p>
+      ` : ''}
+
+      <p style="font-size:0.75rem;color:var(--ink-4);text-align:center;margin:0.8rem 0 0.5rem;letter-spacing:0.1em;text-transform:uppercase;">
+        Share to Earn More Readings
+      </p>
+
+      <div class="share-platforms">${platformsHTML}</div>
+
+      <p style="margin-top:1rem;font-size:0.7rem;color:var(--ink-4);text-align:center;">
+        Share on each platform → stay on the share page until it loads → earn <strong>+1 reading</strong><br>
+        Resets daily at midnight UTC
+      </p>
+    </div>`;
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeShareModal();
+  });
+  document.body.appendChild(overlay);
+
+  // Attach real share handlers
+  overlay.querySelectorAll('.share-platform-btn:not(.earned)').forEach(btn => {
+    btn.addEventListener('click', () => doVerifiedShare(btn.dataset.platform));
+  });
+  overlay.querySelector('#credit-modal-x').addEventListener('click', closeShareModal);
+}
+
+function closeShareModal() {
+  const modal = document.getElementById('credit-modal');
+  if (modal) modal.remove();
+  stopShareWatcher();
+}
+
+function doVerifiedShare(platformId) {
+  const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
+  const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
+
+  const share = getShareText();
+  const url = encodeURIComponent(SITE_URL);
+
+  let shareUrl;
+  switch (platformId) {
+    case 'twitter':
+      shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(share.body)}&url=${url}`;
+      break;
+    case 'facebook':
+      shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${encodeURIComponent(share.body)}`;
+      break;
+    case 'reddit':
+      shareUrl = `https://www.reddit.com/submit?url=${url}&title=${encodeURIComponent(share.title)}`;
+      break;
+    case 'whatsapp':
+      shareUrl = `https://wa.me/?text=${encodeURIComponent(share.body + ' ' + SITE_URL)}`;
+      break;
+    case 'telegram':
+      shareUrl = `https://t.me/share/url?url=${url}&text=${encodeURIComponent(share.body)}`;
+      break;
+    case 'copy':
+      navigator.clipboard.writeText(share.body + ' ' + SITE_URL).then(() => {
+        completeShare(platformId);
+        showToast('✓ Link copied! +1 reading earned.');
+      }).catch(() => {
+        // Fallback for older browsers
+        const ta = document.createElement('textarea');
+        ta.value = share.body + ' ' + SITE_URL;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); completeShare(platformId); showToast('✓ Link copied! +1 reading earned.'); }
+        catch(e) { showToast('Copy failed. Please try another platform.'); }
+        document.body.removeChild(ta);
+      });
+      return; // copy handles itself
+  }
+
+  // Open share popup
+  const popup = window.open(shareUrl, `share_${platformId}`, 'width=600,height=500,left=' + ((screen.width-600)/2) + ',top=' + ((screen.height-500)/2));
+
+  if (!popup) {
+    showToast('⚠ Popup blocked! Please allow popups and try again.');
+    return;
+  }
+
+  // Track this share
+  activeSharePopups[platformId] = { window: popup, startedAt: Date.now() };
+
+  // Update button UI
+  if (btn) { btn.classList.add('sharing'); btn.querySelector('.platform-status').textContent = 'Sharing...'; }
+  if (timerEl) {
+    timerEl.style.display = 'inline';
+    timerEl.textContent = `⏳ ${SHARE_MIN_SECONDS}s`;
+  }
+
+  // Start countdown timer
+  let elapsed = 0;
+  const timerInterval = setInterval(() => {
+    elapsed++;
+    if (timerEl) timerEl.textContent = `⏳ ${Math.max(0, SHARE_MIN_SECONDS - elapsed)}s`;
+
+    if (popup.closed) {
+      clearInterval(timerInterval);
+      if (elapsed >= SHARE_MIN_SECONDS) {
+        completeShare(platformId);
+      } else {
+        // Closed too fast — didn't really share
+        resetShareButton(platformId);
+        showToast(`Share cancelled — you need to stay on the page for ${SHARE_MIN_SECONDS}s`);
+      }
+      delete activeSharePopups[platformId];
+    }
+
+    if (elapsed >= SHARE_MIN_SECONDS && !popup.closed) {
+      // Minimum time reached! They shared.
+      clearInterval(timerInterval);
+      completeShare(platformId);
+      // Keep tracking popup until it closes
+      startShareWatcher();
+    }
+  }, 1000);
+
+  // Store the interval to clean up later
+  if (!activeSharePopups[platformId]) activeSharePopups[platformId] = {};
+  activeSharePopups[platformId].interval = timerInterval;
+}
+
+function completeShare(platformId) {
+  const earned = earnFromShare(platformId);
+  if (!earned) return;
+
+  const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
+  if (btn) {
+    btn.classList.remove('sharing');
+    btn.classList.add('earned');
+    btn.disabled = true;
+    btn.querySelector('.platform-status').textContent = '✓ Earned';
+  }
+  const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
+  if (timerEl) timerEl.style.display = 'none';
+
+  updateCreditBadge();
+  showToast('✓ +1 reading earned! Thank you for sharing ☯');
+}
+
+function resetShareButton(platformId) {
+  const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
+  if (btn && !btn.classList.contains('earned')) {
+    btn.classList.remove('sharing');
+    btn.querySelector('.platform-status').textContent = '+1 reading';
+  }
+  const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
+  if (timerEl) timerEl.style.display = 'none';
+}
+
+function startShareWatcher() {
+  if (shareCloseWatcher) return;
+  shareCloseWatcher = setInterval(() => {
+    let allClosed = true;
+    for (const [id, data] of Object.entries(activeSharePopups)) {
+      if (data.window && !data.window.closed) allClosed = false;
+      else {
+        if (data.interval) clearInterval(data.interval);
+        delete activeSharePopups[id];
+      }
+    }
+    if (allClosed && Object.keys(activeSharePopups).length === 0) stopShareWatcher();
+  }, 2000);
+}
+
+function stopShareWatcher() {
+  if (shareCloseWatcher) clearInterval(shareCloseWatcher);
+  shareCloseWatcher = null;
+  for (const data of Object.values(activeSharePopups)) {
+    if (data.interval) clearInterval(data.interval);
+  }
+  activeSharePopups = {};
+}
+
+// --- Result share modal (from divination result) ---
+function shareResult() {
+  showCreditModal();
+}
+
+// --- Navigation ---
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('nav .links a').forEach(a => a.classList.remove('active'));
@@ -239,8 +331,8 @@ document.querySelectorAll('nav .links a').forEach(link => {
   });
 });
 
-// === Divination ===
-let divinationState = { phase: 'idle', lines: [], currentLine: 0 };
+// --- Divination ---
+let divinationState = { phase: 'idle', lines: [], currentLine: 0, result: null };
 
 function startDivination() {
   if (availableReadings() <= 0) {
@@ -252,7 +344,7 @@ function startDivination() {
 }
 
 function resetDivination() {
-  divinationState = { phase: 'idle', lines: [], currentLine: 0 };
+  divinationState = { phase: 'idle', lines: [], currentLine: 0, result: null };
   document.getElementById('hex-area').innerHTML = '<p style="color:var(--ink-4);font-style:italic;">Focus on your question. Then toss the coins.</p>';
   document.getElementById('coin-result').innerHTML = '';
   document.getElementById('result-card').innerHTML = '';
@@ -391,74 +483,7 @@ function revealResult() {
   document.getElementById('result-card').scrollIntoView({ behavior: 'smooth' });
 }
 
-function shareResult() {
-  const existing = document.getElementById('share-modal');
-  if (existing) existing.remove();
-
-  const hex = divinationState.result;
-  const s = getState();
-  const shareText = hex
-    ? `I cast Hexagram ${hex.n}: "${hex.name}" — "${hex.judgment}"`
-    : 'I just consulted the ancient I-Ching Oracle';
-
-  const platformButtons = PLATFORMS.map(p => {
-    const earned = s.sharedToday[p.id];
-    return `
-      <button class="share-platform-btn ${earned ? 'earned' : ''}"
-              ${earned ? 'disabled' : ''}
-              onclick="doShareFromModal('${p.id}')"
-              style="border-left:3px solid ${p.color};">
-        <span class="platform-icon">${p.icon}</span>
-        <span class="platform-name">${p.name}</span>
-        <span class="platform-status">${earned ? '✓ Earned' : '+1 reading'}</span>
-      </button>`;
-  }).join('');
-
-  const overlay = document.createElement('div');
-  overlay.id = 'share-modal';
-  overlay.className = 'modal-overlay';
-  overlay.innerHTML = `
-    <div class="modal" style="max-width:420px;">
-      <button class="modal-close" onclick="document.getElementById('share-modal').remove()">✕</button>
-      <h3>Share & Earn Readings</h3>
-      <p style="color:var(--ink-3);font-size:0.85rem;text-align:center;margin:0.5rem 0 1rem;">
-        Share on any platform below to earn <strong>+1 reading</strong> today
-      </p>
-
-      ${hex ? `
-        <div class="share-card-preview">
-          <div class="hexagram-number">Hexagram ${hex.n}</div>
-          <div class="hexagram-name" style="font-size:1.3rem;">${hex.name}</div>
-          <div class="hex-symbol" style="font-size:1.1rem;">${hex.symbol}</div>
-          <div style="font-style:italic;color:var(--ink-2);font-size:0.85rem;">"${hex.judgment}"</div>
-        </div>
-      ` : ''}
-
-      <div class="share-platforms">
-        ${platformButtons}
-      </div>
-    </div>
-  `;
-
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) overlay.remove();
-  });
-  document.body.appendChild(overlay);
-}
-
-function doShareFromModal(platformId) {
-  doShare(platformId);
-  // Refresh share modal
-  setTimeout(() => {
-    const modal = document.getElementById('share-modal');
-    if (modal) {
-      modal.remove();
-      shareResult();
-    }
-  }, 300);
-}
-
-// === Gallery ===
+// --- Gallery ---
 function renderGallery() {
   const grid = document.getElementById('gallery-grid');
   if (!grid) return;
@@ -507,7 +532,7 @@ function showHexDetail(n) {
   document.getElementById('result-card').scrollIntoView({ behavior: 'smooth' });
 }
 
-// === Wellness ===
+// --- Wellness ---
 function renderWellness() {
   const grid = document.getElementById('wellness-grid');
   if (!grid) return;
@@ -525,7 +550,7 @@ function renderWellness() {
   grid.innerHTML = html;
 }
 
-// === Keyboard ===
+// --- Keyboard ---
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && document.activeElement === document.getElementById('question-input')) tossCoins();
   if (e.key === ' ' && divinationState.currentLine < 6 && document.getElementById('divination').classList.contains('active')) {
@@ -534,7 +559,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// === Toast ===
+// --- Toast ---
 function showToast(msg) {
   const existing = document.getElementById('auto-toast');
   if (existing) existing.remove();
@@ -546,17 +571,16 @@ function showToast(msg) {
   setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.5s'; setTimeout(() => toast.remove(), 500); }, 4000);
 }
 
-// === Init ===
+// --- Init ---
 if (!document.querySelector('#slideUp-keyframes')) {
-  const s = document.createElement('style');
-  s.id = 'slideUp-keyframes';
-  s.textContent = '@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
-  document.head.appendChild(s);
+  const style = document.createElement('style');
+  style.id = 'slideUp-keyframes';
+  style.textContent = '@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
+  document.head.appendChild(style);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   updateCreditBadge();
-
   const mountainEl = document.querySelector('.hero-mountain');
   if (mountainEl) {
     mountainEl.innerHTML = `

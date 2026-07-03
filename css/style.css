@@ -565,6 +565,62 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   gap: 0.3rem;
 }
 
+/* === MODAL (center popup) === */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(26, 26, 26, 0.35);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: var(--paper);
+  border: 1px solid var(--ink-5);
+  box-shadow: 0 20px 60px var(--shadow-strong);
+  padding: 2.5rem 2rem;
+  position: relative;
+  width: 92vw;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: modalSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes modalSlide {
+  from { opacity: 0; transform: translateY(30px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal::before {
+  content: '';
+  position: absolute;
+  top: 0.6rem; left: 0.6rem; right: 0.6rem; bottom: 0.6rem;
+  border: 1px solid var(--ink-5);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition: color 0.2s;
+  line-height: 1;
+}
+
+.modal-close:hover { color: var(--cinnabar); }
+
 /* === CREDIT DISPLAY === */
 .credit-display {
   margin-bottom: 1.2rem;
@@ -636,6 +692,25 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
 .share-platform-btn:not(.earned) .platform-status {
   color: var(--jade);
   font-weight: 600;
+}
+
+.share-platform-btn.sharing {
+  background: rgba(196,58,49,0.04);
+  border-color: var(--cinnabar);
+  cursor: wait;
+}
+
+.share-platform-btn.sharing .platform-status {
+  color: var(--cinnabar);
+  font-weight: 600;
+}
+
+.platform-timer {
+  font-size: 0.75rem;
+  color: var(--cinnabar);
+  font-weight: 600;
+  min-width: 40px;
+  text-align: right;
 }
 
 /* === SHARE CARD PREVIEW === */
