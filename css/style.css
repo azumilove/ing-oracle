@@ -1,6 +1,6 @@
 /* === I-Ching Oracle — Ink Wash Design System === */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital@0;1&family=Noto+Serif+SC:wght@400;600&display=swap');
 
 :root {
   --paper: #f5f0e8;
@@ -35,12 +35,20 @@ body {
     radial-gradient(ellipse at 20% 80%, rgba(139, 115, 85, 0.06) 0%, transparent 50%),
     radial-gradient(ellipse at 80% 20%, rgba(90, 122, 106, 0.04) 0%, transparent 50%);
   -webkit-font-smoothing: antialiased;
+  position: relative;
 }
+
+/* Chinese font override */
+body.lang-zh { font-family: 'Noto Serif SC', 'Cormorant Garamond', serif; }
 
 /* Typography */
 h1, h2, h3, h4 {
   font-family: 'Cormorant Garamond', serif;
   font-weight: 600;
+}
+
+body.lang-zh h1, body.lang-zh h2, body.lang-zh h3, body.lang-zh h4 {
+  font-family: 'Noto Serif SC', serif;
 }
 
 h1 { font-size: 2.8rem; letter-spacing: 0.04em; }
@@ -56,7 +64,7 @@ nav {
   background: linear-gradient(to bottom, rgba(245,240,232,0.98), rgba(245,240,232,0.9));
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--ink-5);
-  padding: 0.6rem 2rem;
+  padding: 0.5rem 2rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -74,8 +82,9 @@ nav .brand span { color: var(--cinnabar); }
 
 nav .links {
   display: flex;
-  gap: 2rem;
+  gap: 1.5rem;
   list-style: none;
+  align-items: center;
 }
 
 nav .links a {
@@ -88,6 +97,82 @@ nav .links a {
 }
 
 nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
+
+/* Language toggle */
+.lang-toggle {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--ink-5);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-left: 0.5rem;
+}
+
+.lang-toggle button {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-family: inherit;
+  background: transparent;
+  border: none;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+}
+
+.lang-toggle button.active {
+  background: var(--ink-1);
+  color: var(--paper);
+}
+
+.lang-toggle button:hover:not(.active) {
+  color: var(--ink-2);
+  background: rgba(0,0,0,0.03);
+}
+
+/* === AD RAILS — static, do not follow scroll === */
+.ad-rail {
+  position: absolute;
+  top: 4.5rem;
+  width: 160px;
+  z-index: 30;
+}
+
+.ad-left  { left: max(10px, calc((100vw - 900px) / 2 - 180px)); }
+.ad-right { right: max(10px, calc((100vw - 900px) / 2 - 180px)); }
+
+.ad-label {
+  font-size: 0.6rem;
+  color: var(--ink-5);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+.ad-slot {
+  height: 400px;
+  background: rgba(235, 228, 216, 0.3);
+  border: 1px dashed var(--ink-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-5);
+  font-size: 0.65rem;
+}
+
+.ad-inline {
+  max-width: 600px;
+  margin: 2rem auto;
+  min-height: 90px;
+  background: rgba(235, 228, 216, 0.3);
+  border: 1px dashed var(--ink-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.3rem;
+}
 
 /* Pages */
 .page {
@@ -177,7 +262,7 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   background: var(--ink-1);
   color: var(--paper);
   border: none;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: inherit;
   font-size: 1.1rem;
   letter-spacing: 0.08em;
   cursor: pointer;
@@ -294,7 +379,7 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--ink-5);
-  font-family: 'Cormorant Garamond', serif;
+  font-family: inherit;
   font-size: 1.1rem;
   color: var(--ink-1);
   text-align: center;
@@ -425,7 +510,7 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   background: transparent;
   color: var(--ink-2);
   border: 1px solid var(--ink-5);
-  font-family: 'Cormorant Garamond', serif;
+  font-family: inherit;
   font-size: 0.95rem;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -521,50 +606,6 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   line-height: 1.8;
 }
 
-/* === AD RAILS === */
-.ad-rail {
-  position: fixed;
-  top: 60px;
-  width: 160px;
-  z-index: 50;
-}
-
-.ad-left  { left: max(10px, calc((100vw - 900px) / 2 - 180px)); }
-.ad-right { right: max(10px, calc((100vw - 900px) / 2 - 180px)); }
-
-.ad-label {
-  font-size: 0.6rem;
-  color: var(--ink-5);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  text-align: center;
-  margin-bottom: 0.5rem;
-}
-
-.ad-slot {
-  min-height: 400px;
-  background: rgba(235, 228, 216, 0.3);
-  border: 1px dashed var(--ink-5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink-5);
-  font-size: 0.65rem;
-}
-
-.ad-inline {
-  max-width: 600px;
-  margin: 2rem auto;
-  min-height: 90px;
-  background: rgba(235, 228, 216, 0.3);
-  border: 1px dashed var(--ink-5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
 /* === MODAL (center popup) === */
 .modal-overlay {
   position: fixed;
@@ -652,7 +693,7 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   padding: 0.7rem 0.9rem;
   background: transparent;
   border: 1px solid var(--ink-5);
-  font-family: 'Cormorant Garamond', serif;
+  font-family: inherit;
   font-size: 0.95rem;
   cursor: pointer;
   transition: all 0.25s;
@@ -722,7 +763,7 @@ nav .links a:hover, nav .links a.active { color: var(--cinnabar); }
   margin-bottom: 1rem;
 }
 
-/* === RESPONSIVE: hide ads on mobile === */
+/* RESPONSIVE: hide side ads on narrow screens */
 @media (max-width: 1100px) {
   .ad-rail { display: none; }
 }
@@ -741,7 +782,7 @@ footer {
 @media (max-width: 640px) {
   html { font-size: 16px; }
   nav { padding: 0.5rem 1rem; }
-  nav .links { gap: 1rem; }
+  nav .links { gap: 0.8rem; }
   nav .links a { font-size: 0.8rem; }
   .hero-title { font-size: 2.2rem; }
   .hero-mountain { height: 150px; }

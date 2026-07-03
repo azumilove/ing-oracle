@@ -1,21 +1,272 @@
 // I-Ching Oracle — Application Logic
-// Share-to-earn: must actually share on the platform to earn +1 reading
+// i18n bilingual (EN/ZH) + share-to-earn with real verification
 
-const CREDITS_KEY = 'iching_v3';
+const CREDITS_KEY = 'iching_v4';
+const LANG_KEY = 'iching_lang';
 const DAILY_FREE = 3;
-const SHARE_MIN_SECONDS = 5; // must stay on share page at least 5s to earn
+const SHARE_MIN_SECONDS = 5;
 const SITE_URL = 'https://azumilove.github.io/iching-oracle';
 
 const PLATFORMS = [
-  { id: 'twitter',  name: 'X / Twitter', icon: '𝕏', color: '#1a1a1a' },
-  { id: 'facebook', name: 'Facebook',     icon: 'f', color: '#1877F2' },
-  { id: 'reddit',   name: 'Reddit',       icon: '⟐', color: '#FF4500' },
-  { id: 'whatsapp', name: 'WhatsApp',     icon: '💬', color: '#25D366' },
-  { id: 'telegram', name: 'Telegram',     icon: '✈', color: '#26A5E4' },
-  { id: 'copy',     name: 'Copy Link',    icon: '📋', color: '#5a7a6a' },
+  { id: 'twitter',   name: 'X / Twitter',  icon: '𝕏', color: '#1a1a1a', popup: true },
+  { id: 'facebook',  name: 'Facebook',      icon: 'f', color: '#1877F2', popup: true },
+  { id: 'reddit',    name: 'Reddit',        icon: '⟐', color: '#FF4500', popup: true },
+  { id: 'whatsapp',  name: 'WhatsApp',      icon: '💬', color: '#25D366', popup: true },
+  { id: 'telegram',  name: 'Telegram',      icon: '✈', color: '#26A5E4', popup: true },
+  { id: 'tiktok',    name: 'TikTok',        icon: '♪', color: '#000000', popup: false },
+  { id: 'instagram', name: 'Instagram',     icon: '📷', color: '#E4405F', popup: false },
+  { id: 'copy',      name: 'Copy Link',     icon: '📋', color: '#5a7a6a', popup: false },
 ];
 
-// --- State ---
+// ====== I18N ======
+const L = {
+  en: {
+    nav_home: 'Home', nav_cast: 'Cast', nav_gallery: '64 Gates', nav_wellness: 'Wellness',
+    credits_badge: 'Readings',
+    home_title: 'I-Ching Oracle',
+    home_subtitle: 'Cast three coins. The ancient Chinese wisdom answers.',
+    home_btn: 'Begin Your Divination',
+    hero_hover: 'Begin your divination',
+
+    div_title: 'Cast the Oracle',
+    div_desc: 'Hold your question in your heart. Press Space or click to cast the coins six times.',
+    div_step1: 'Cast Coins', div_step2: 'Build Hexagram', div_step3: 'Read Wisdom',
+    div_placeholder: 'What is in your heart? (optional)',
+    div_toss: 'Toss the Coins',
+    div_focus: 'Focus on your question. Then toss the coins.',
+
+    coin_meanings: { 6: 'Old Yin — changing', 7: 'Young Yang — stable', 8: 'Young Yin — stable', 9: 'Old Yang — changing' },
+
+    result_cast_again: 'Cast Again',
+    result_share: '📤 Share & Earn',
+    result_gallery: '📖 Gallery',
+    result_back_gallery: 'Back to Gallery',
+    result_cast_own: 'Cast Your Own',
+    result_judgment: 'Judgment',
+    result_changing: 'CHANGING TO',
+    result_wellness: '☯ Wellness Guidance',
+
+    gallery_title: 'The 64 Gates',
+    gallery_desc: 'Browse every hexagram. Click any to read its wisdom. Each is a doorway into the ancient Chinese understanding of change.',
+
+    wellness_title: 'Taoist Wellness',
+    wellness_desc: 'The Eight Brocades (八段锦) — an ancient qigong practice used by Taoist masters for over a thousand years. Simple movements, profound effects.',
+    wellness_benefits: 'Benefits:',
+
+    credit_title: '☯ Readings Today',
+    credit_free: '☀ Free Daily',
+    credit_earned: '🔗 Earned (sharing)',
+    credit_available: 'Available Now',
+    credit_empty: 'You\'ve used all your readings for today. Share to earn more — each platform gives +1.',
+    credit_share_label: 'SHARE TO EARN MORE READINGS',
+    credit_footer: 'Share on each platform → open the share page → earn +1 reading. Resets daily at midnight UTC.',
+    credit_per_platform: '+1 reading',
+    credit_earned_badge: '✓ Earned',
+
+    share_modal_title: 'Share & Earn Readings',
+    share_modal_desc: 'Share on any platform below to earn +1 reading today',
+    share_sharing: 'Sharing...',
+
+    toast_earned: '✓ +1 reading earned! Thank you for sharing ☯',
+    toast_copied: '✓ Copied! Paste to share. +1 reading earned.',
+    toast_copy_fail: 'Copy failed. Please try another platform.',
+    toast_cancelled: 'Share cancelled — stay on the page for',
+    toast_shared: 'Shared on',
+    toast_popup_blocked: '⚠ Popup blocked! Please allow popups and try again.',
+
+    footer_line1: 'I-Ching Oracle — Bridging ancient Eastern wisdom with the modern seeker.',
+    footer_share: '📤 Share to Earn Readings',
+    footer_more: 'More Readings',
+    footer_tao: '☯ 道可道，非常道 ☯',
+
+    ad_label: 'Advertisement',
+  },
+  zh: {
+    nav_home: '首页', nav_cast: '起卦', nav_gallery: '六十四卦', nav_wellness: '养生',
+    credits_badge: '次数',
+    home_title: '易经占卜',
+    home_subtitle: '抛三枚铜钱，千年智慧为你作答。',
+    home_btn: '开始占卜',
+    hero_hover: '开始占卜',
+
+    div_title: '抛钱起卦',
+    div_desc: '心中默念你的问题。按空格键或点击按钮，抛六次铜钱。',
+    div_step1: '抛钱', div_step2: '成卦', div_step3: '解卦',
+    div_placeholder: '心中所问？（可选）',
+    div_toss: '拋銅錢',
+    div_focus: '专注你的问题，然后抛钱。',
+
+    coin_meanings: { 6: '老阴 — 变爻', 7: '少阳 — 不变', 8: '少阴 — 不变', 9: '老阳 — 变爻' },
+
+    result_cast_again: '再起一卦',
+    result_share: '📤 分享赚次数',
+    result_gallery: '📖 六十四卦',
+    result_back_gallery: '返回卦库',
+    result_cast_own: '自己起一卦',
+    result_judgment: '卦辞',
+    result_changing: '变卦',
+    result_wellness: '☯ 养生指引',
+
+    gallery_title: '六十四卦',
+    gallery_desc: '浏览所有卦象。点击任何一卦阅读智慧。每一卦都是通往中国古人变化之道的一扇门。',
+
+    wellness_title: '道家养生',
+    wellness_desc: '八段锦——道家修炼者传承千年的古老气功。动作简单，功效深远。',
+    wellness_benefits: '功效：',
+
+    credit_title: '☯ 今日次数',
+    credit_free: '☀ 每日免费',
+    credit_earned: '🔗 分享获取',
+    credit_available: '当前可用',
+    credit_empty: '今日免费次数已用完。分享到其他平台赚取更多——每个平台 +1 次。',
+    credit_share_label: '分享赚取更多次数',
+    credit_footer: '每分享一个平台 → 打开分享页面 → 获得 +1 次。每日 UTC 零点重置。',
+    credit_per_platform: '+1 次',
+    credit_earned_badge: '✓ 已获得',
+
+    share_modal_title: '分享赚次数',
+    share_modal_desc: '分享到以下任意平台，今日 +1 次占卜机会',
+
+    share_sharing: '分享中...',
+
+    toast_earned: '✓ +1 次已到账！感谢分享 ☯',
+    toast_copied: '✓ 已复制！粘贴分享即可。+1 次已到账。',
+    toast_copy_fail: '复制失败，请尝试其他平台。',
+    toast_cancelled: '分享取消——请在分享页面停留',
+    toast_shared: '分享到',
+    toast_popup_blocked: '⚠ 弹窗被拦截！请允许弹窗后重试。',
+
+    footer_line1: '易经占卜 — 连接古老东方智慧与现代求道者。',
+    footer_share: '📤 分享赚次数',
+    footer_more: '更多次数',
+    footer_tao: '☯ 道可道，非常道 ☯',
+
+    ad_label: '广告',
+  }
+};
+
+let currentLang = 'en';
+
+function t(key, sub) {
+  let str = (L[currentLang] && L[currentLang][key]) || (L.en[key] || key);
+  if (sub && typeof sub === 'object') {
+    // sub like {0: 'Twitter'} — replace {0}, {1} etc
+    for (const [k, v] of Object.entries(sub)) str = str.replace(`{${k}}`, v);
+  }
+  return str;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem(LANG_KEY, lang);
+  document.body.className = lang === 'zh' ? 'lang-zh' : '';
+  // Update lang toggle buttons
+  document.querySelectorAll('.lang-toggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+  // Update all data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (L[currentLang] && L[currentLang][key]) el.textContent = L[currentLang][key];
+  });
+  // Update placeholders
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.dataset.i18nPlaceholder;
+    if (L[currentLang] && L[currentLang][key]) el.placeholder = L[currentLang][key];
+  });
+  updateCreditBadge();
+  // Re-render current page content
+  const activePage = document.querySelector('.page.active');
+  if (activePage) {
+    if (activePage.id === 'gallery') renderGallery();
+    if (activePage.id === 'wellness') renderWellness();
+    if (activePage.id === 'divination' && divinationState.result) refreshResultCard();
+    if (activePage.id === 'divination' && !divinationState.result) refreshDivinationPage();
+  }
+  // Update footer
+  updateFooter();
+  // Update home hero
+  refreshHomePage();
+}
+
+function refreshDivinationPage() {
+  const area = document.getElementById('hex-area');
+  if (area && divinationState.lines.length === 0) {
+    area.innerHTML = `<p style="color:var(--ink-4);font-style:italic;">${t('div_focus')}</p>`;
+  }
+  const steps = document.querySelectorAll('.step span');
+  const labels = [t('div_step1'), t('div_step2'), t('div_step3')];
+  steps.forEach((s, i) => { if (labels[i]) s.textContent = labels[i]; });
+}
+
+function refreshResultCard() {
+  if (!divinationState.result) return;
+  const hex = divinationState.result;
+  const lines = divinationState.lines;
+  const changingIdx = lines.map((l, i) => l.changing ? i : -1).filter(i => i >= 0);
+
+  let html = innerResultCard(hex, changingIdx, lines);
+  document.getElementById('result-card').innerHTML = html;
+}
+
+function innerResultCard(hex, changingIdx, lines) {
+  let html = `
+    <div class="result-card">
+      <div class="hexagram-number">Hexagram ${hex.n}</div>
+      <div class="hexagram-name">${hex.name}</div>
+      <div class="hexagram-name-cn">${hex.cn}</div>
+      <div class="hex-symbol">${hex.symbol}</div>
+      <div class="judgment-label">${t('result_judgment')}</div>
+      <div class="judgment-text">"${hex.judgment}"</div>
+      <div class="interpretation">${hex.interpretation}</div>`;
+
+  if (changingIdx.length > 0) {
+    const changedLines = lines.map(l => l.changing ? { ...l, yang: !l.yang, changing: false } : { ...l });
+    const changedNum = getHexagramNumber(changedLines);
+    const changedHex = ICHING.find(h => h.n === changedNum);
+    if (changedHex && changedHex.n !== hex.n) {
+      html += `
+        <div style="margin:1.5rem 0;padding:1rem;border:1px solid var(--ink-5);text-align:center;">
+          <div style="font-size:0.75rem;color:var(--cinnabar);letter-spacing:0.12em;margin-bottom:0.5rem;">${t('result_changing')}</div>
+          <div style="font-weight:600;">${changedHex.name}</div>
+          <div style="color:var(--ink-4);font-size:0.9rem;">${changedHex.cn}</div>
+          <div class="hex-symbol" style="font-size:1.3rem;margin:0.3rem 0;">${changedHex.symbol}</div>
+          <div style="font-style:italic;color:var(--ink-3);font-size:0.9rem;">"${changedHex.judgment}"</div>
+        </div>`;
+    }
+  }
+
+  if (hex.wellness) {
+    html += `<div class="wellness-tip"><strong>${t('result_wellness')}</strong><br>${hex.wellness}</div>`;
+  }
+
+  html += `
+      <div class="result-actions">
+        <button class="btn-primary" onclick="startDivination()">${t('result_cast_again')}</button>
+        <button class="btn-secondary" onclick="shareResult()">${t('result_share')}</button>
+        <button class="btn-secondary" onclick="navigate('gallery')">${t('result_gallery')}</button>
+      </div>
+    </div>`;
+  return html;
+}
+
+function refreshHomePage() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (L[currentLang] && L[currentLang][key]) el.textContent = L[currentLang][key];
+  });
+}
+
+function updateFooter() {
+  const f1 = document.querySelector('#footer-line1');
+  if (f1) f1.textContent = t('footer_line1');
+  const fShare = document.querySelector('#footer-share');
+  if (fShare) fShare.textContent = t('footer_share');
+  const fMore = document.querySelector('#footer-more');
+  if (fMore) fMore.textContent = t('footer_more');
+}
+
+// ====== STATE ======
 function getState() {
   const raw = localStorage.getItem(CREDITS_KEY);
   const def = { free: DAILY_FREE, earned: 0, used: 0, sharedToday: {}, lastReset: today() };
@@ -63,8 +314,8 @@ function updateCreditBadge() {
   if (badge) badge.textContent = availableReadings();
 }
 
-// --- Share Modal (center popup, verifies real sharing) ---
-let activeSharePopups = {}; // { platformId: { window, startedAt } }
+// ====== SHARE MODAL ======
+let activeSharePopups = {};
 let shareCloseWatcher = null;
 
 function getShareText() {
@@ -96,7 +347,7 @@ function showCreditModal() {
               style="border-left:3px solid ${p.color};${earned ? '' : 'cursor:pointer'}">
         <span class="platform-icon">${p.icon}</span>
         <span class="platform-name">${p.name}</span>
-        <span class="platform-status">${earned ? '✓ Earned' : '+1 reading'}</span>
+        <span class="platform-status">${earned ? t('credit_earned_badge') : t('credit_per_platform')}</span>
         <span class="platform-timer" data-timer="${p.id}" style="display:none"></span>
       </button>`;
   }).join('');
@@ -107,37 +358,34 @@ function showCreditModal() {
   overlay.innerHTML = `
     <div class="modal" style="max-width:440px;">
       <button class="modal-close" id="credit-modal-x">✕</button>
-      <h3 style="text-align:center;margin-bottom:0.3rem;">☯ Readings Today</h3>
+      <h3 style="text-align:center;margin-bottom:0.3rem;">${t('credit_title')}</h3>
       <div class="credit-display">
         <div class="credit-row">
-          <span>☀ Free Daily</span>
+          <span>${t('credit_free')}</span>
           <span>${s.free} / ${DAILY_FREE}</span>
         </div>
         <div class="credit-row">
-          <span>🔗 Earned (sharing)</span>
+          <span>${t('credit_earned')}</span>
           <span>${s.earned} used ${s.used}</span>
         </div>
         <div class="credit-row" style="font-weight:600;border-top:1px solid var(--ink-5);padding-top:0.5rem;margin-top:0.3rem;">
-          <span>Available Now</span>
+          <span>${t('credit_available')}</span>
           <span style="color:var(--cinnabar);font-size:1.3rem;">${total}</span>
         </div>
       </div>
 
       ${total === 0 ? `
         <p style="color:var(--cinnabar);text-align:center;margin:1rem 0;font-style:italic;">
-          You've used all your readings for today.<br>Share to earn more — each platform gives +1.
+          ${t('credit_empty')}
         </p>
       ` : ''}
 
       <p style="font-size:0.75rem;color:var(--ink-4);text-align:center;margin:0.8rem 0 0.5rem;letter-spacing:0.1em;text-transform:uppercase;">
-        Share to Earn More Readings
+        ${t('credit_share_label')}
       </p>
-
       <div class="share-platforms">${platformsHTML}</div>
-
       <p style="margin-top:1rem;font-size:0.7rem;color:var(--ink-4);text-align:center;">
-        Share on each platform → stay on the share page until it loads → earn <strong>+1 reading</strong><br>
-        Resets daily at midnight UTC
+        ${t('credit_footer')}
       </p>
     </div>`;
 
@@ -146,7 +394,6 @@ function showCreditModal() {
   });
   document.body.appendChild(overlay);
 
-  // Attach real share handlers
   overlay.querySelectorAll('.share-platform-btn:not(.earned)').forEach(btn => {
     btn.addEventListener('click', () => doVerifiedShare(btn.dataset.platform));
   });
@@ -160,120 +407,102 @@ function closeShareModal() {
 }
 
 function doVerifiedShare(platformId) {
-  const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
-  const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
-
+  const platform = PLATFORMS.find(p => p.id === platformId);
   const share = getShareText();
-  const url = encodeURIComponent(SITE_URL);
 
-  let shareUrl;
-  switch (platformId) {
-    case 'twitter':
-      shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(share.body)}&url=${url}`;
-      break;
-    case 'facebook':
-      shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${encodeURIComponent(share.body)}`;
-      break;
-    case 'reddit':
-      shareUrl = `https://www.reddit.com/submit?url=${url}&title=${encodeURIComponent(share.title)}`;
-      break;
-    case 'whatsapp':
-      shareUrl = `https://wa.me/?text=${encodeURIComponent(share.body + ' ' + SITE_URL)}`;
-      break;
-    case 'telegram':
-      shareUrl = `https://t.me/share/url?url=${url}&text=${encodeURIComponent(share.body)}`;
-      break;
-    case 'copy':
-      navigator.clipboard.writeText(share.body + ' ' + SITE_URL).then(() => {
-        completeShare(platformId);
-        showToast('✓ Link copied! +1 reading earned.');
-      }).catch(() => {
-        // Fallback for older browsers
-        const ta = document.createElement('textarea');
-        ta.value = share.body + ' ' + SITE_URL;
-        ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); completeShare(platformId); showToast('✓ Link copied! +1 reading earned.'); }
-        catch(e) { showToast('Copy failed. Please try another platform.'); }
-        document.body.removeChild(ta);
-      });
-      return; // copy handles itself
-  }
+  if (platform && !platform.popup) {
+    const tags = platformId === 'tiktok'
+      ? '#iching #oracle #ancientwisdom #taoism #divination #spirituality #fyp'
+      : platformId === 'instagram'
+      ? '#iching #oracle #ancientwisdom #taoism #divination #spirituality'
+      : '';
+    const shareText = `${share.body} ${SITE_URL}${tags ? '\\n\\n' + tags : ''}`;
 
-  // Open share popup
-  const popup = window.open(shareUrl, `share_${platformId}`, 'width=600,height=500,left=' + ((screen.width-600)/2) + ',top=' + ((screen.height-500)/2));
-
-  if (!popup) {
-    showToast('⚠ Popup blocked! Please allow popups and try again.');
+    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+      navigator.share({ title: share.title, text: share.body + ' ' + SITE_URL, url: SITE_URL })
+        .then(() => { completeShare(platformId); showToast(`✓ ${t('toast_shared')} ${platform.name}! ${t('toast_earned')}`); })
+        .catch((err) => {
+          if (err.name === 'AbortError') showToast(`${t('toast_cancelled')}`);
+          else copyAndEarn(platformId, shareText, platform.name);
+        });
+      return;
+    }
+    copyAndEarn(platformId, shareText, platform.name);
     return;
   }
 
-  // Track this share
-  activeSharePopups[platformId] = { window: popup, startedAt: Date.now() };
-
-  // Update button UI
-  if (btn) { btn.classList.add('sharing'); btn.querySelector('.platform-status').textContent = 'Sharing...'; }
-  if (timerEl) {
-    timerEl.style.display = 'inline';
-    timerEl.textContent = `⏳ ${SHARE_MIN_SECONDS}s`;
+  const url = encodeURIComponent(SITE_URL);
+  let shareUrl;
+  switch (platformId) {
+    case 'twitter': shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(share.body)}&url=${url}`; break;
+    case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${encodeURIComponent(share.body)}`; break;
+    case 'reddit': shareUrl = `https://www.reddit.com/submit?url=${url}&title=${encodeURIComponent(share.title)}`; break;
+    case 'whatsapp': shareUrl = `https://wa.me/?text=${encodeURIComponent(share.body + ' ' + SITE_URL)}`; break;
+    case 'telegram': shareUrl = `https://t.me/share/url?url=${url}&text=${encodeURIComponent(share.body)}`; break;
   }
 
-  // Start countdown timer
+  const popup = window.open(shareUrl, `share_${platformId}`, 'width=600,height=500,left=' + ((screen.width-600)/2) + ',top=' + ((screen.height-500)/2));
+  if (!popup) { showToast(t('toast_popup_blocked')); return; }
+
+  activeSharePopups[platformId] = { window: popup, startedAt: Date.now() };
+  const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
+  const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
+  if (btn) { btn.classList.add('sharing'); btn.querySelector('.platform-status').textContent = t('share_sharing'); }
+  if (timerEl) { timerEl.style.display = 'inline'; timerEl.textContent = `⏳ ${SHARE_MIN_SECONDS}s`; }
+
   let elapsed = 0;
   const timerInterval = setInterval(() => {
     elapsed++;
     if (timerEl) timerEl.textContent = `⏳ ${Math.max(0, SHARE_MIN_SECONDS - elapsed)}s`;
-
     if (popup.closed) {
       clearInterval(timerInterval);
-      if (elapsed >= SHARE_MIN_SECONDS) {
-        completeShare(platformId);
-      } else {
-        // Closed too fast — didn't really share
-        resetShareButton(platformId);
-        showToast(`Share cancelled — you need to stay on the page for ${SHARE_MIN_SECONDS}s`);
-      }
+      if (elapsed >= SHARE_MIN_SECONDS) completeShare(platformId);
+      else { resetShareButton(platformId); showToast(`${t('toast_cancelled')} ${SHARE_MIN_SECONDS}s`); }
       delete activeSharePopups[platformId];
     }
-
     if (elapsed >= SHARE_MIN_SECONDS && !popup.closed) {
-      // Minimum time reached! They shared.
       clearInterval(timerInterval);
       completeShare(platformId);
-      // Keep tracking popup until it closes
       startShareWatcher();
     }
   }, 1000);
-
-  // Store the interval to clean up later
   if (!activeSharePopups[platformId]) activeSharePopups[platformId] = {};
   activeSharePopups[platformId].interval = timerInterval;
+}
+
+function copyAndEarn(platformId, text, platformName) {
+  navigator.clipboard.writeText(text).then(() => {
+    completeShare(platformId);
+    showToast(t('toast_copied'));
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); completeShare(platformId); showToast(t('toast_copied')); }
+    catch(e) { showToast(t('toast_copy_fail')); }
+    document.body.removeChild(ta);
+  });
 }
 
 function completeShare(platformId) {
   const earned = earnFromShare(platformId);
   if (!earned) return;
-
   const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
   if (btn) {
-    btn.classList.remove('sharing');
-    btn.classList.add('earned');
-    btn.disabled = true;
-    btn.querySelector('.platform-status').textContent = '✓ Earned';
+    btn.classList.remove('sharing'); btn.classList.add('earned'); btn.disabled = true;
+    btn.querySelector('.platform-status').textContent = t('credit_earned_badge');
   }
   const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
   if (timerEl) timerEl.style.display = 'none';
-
   updateCreditBadge();
-  showToast('✓ +1 reading earned! Thank you for sharing ☯');
+  showToast(t('toast_earned'));
 }
 
 function resetShareButton(platformId) {
   const btn = document.querySelector(`.share-platform-btn[data-platform="${platformId}"]`);
   if (btn && !btn.classList.contains('earned')) {
     btn.classList.remove('sharing');
-    btn.querySelector('.platform-status').textContent = '+1 reading';
+    btn.querySelector('.platform-status').textContent = t('credit_per_platform');
   }
   const timerEl = document.querySelector(`[data-timer="${platformId}"]`);
   if (timerEl) timerEl.style.display = 'none';
@@ -285,10 +514,7 @@ function startShareWatcher() {
     let allClosed = true;
     for (const [id, data] of Object.entries(activeSharePopups)) {
       if (data.window && !data.window.closed) allClosed = false;
-      else {
-        if (data.interval) clearInterval(data.interval);
-        delete activeSharePopups[id];
-      }
+      else { if (data.interval) clearInterval(data.interval); delete activeSharePopups[id]; }
     }
     if (allClosed && Object.keys(activeSharePopups).length === 0) stopShareWatcher();
   }, 2000);
@@ -303,49 +529,33 @@ function stopShareWatcher() {
   activeSharePopups = {};
 }
 
-// --- Result share modal (from divination result) ---
-function shareResult() {
-  showCreditModal();
-}
+function shareResult() { showCreditModal(); }
 
-// --- Navigation ---
+// ====== NAVIGATION ======
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('nav .links a').forEach(a => a.classList.remove('active'));
-
+  document.querySelectorAll('nav .links a[data-page]').forEach(a => a.classList.remove('active'));
   const target = document.getElementById(page);
   if (target) target.classList.add('active');
-
   const navLink = document.querySelector(`nav .links a[data-page="${page}"]`);
   if (navLink) navLink.classList.add('active');
-
   if (page === 'gallery') renderGallery();
   if (page === 'wellness') renderWellness();
   window.scrollTo(0, 0);
 }
 
-document.querySelectorAll('nav .links a').forEach(link => {
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    navigate(link.dataset.page);
-  });
-});
-
-// --- Divination ---
+// ====== DIVINATION ======
 let divinationState = { phase: 'idle', lines: [], currentLine: 0, result: null };
 
 function startDivination() {
-  if (availableReadings() <= 0) {
-    showCreditModal();
-    return;
-  }
+  if (availableReadings() <= 0) { showCreditModal(); return; }
   navigate('divination');
   resetDivination();
 }
 
 function resetDivination() {
   divinationState = { phase: 'idle', lines: [], currentLine: 0, result: null };
-  document.getElementById('hex-area').innerHTML = '<p style="color:var(--ink-4);font-style:italic;">Focus on your question. Then toss the coins.</p>';
+  document.getElementById('hex-area').innerHTML = `<p style="color:var(--ink-4);font-style:italic;">${t('div_focus')}</p>`;
   document.getElementById('coin-result').innerHTML = '';
   document.getElementById('result-card').innerHTML = '';
   document.getElementById('question-input').value = '';
@@ -370,23 +580,18 @@ function updateSteps() {
 
 function tossCoins() {
   if (divinationState.currentLine >= 6) return;
-
   const coinDisplay = document.getElementById('coin-result');
   let sum = 0;
   for (let i = 0; i < 3; i++) sum += Math.random() < 0.5 ? 2 : 3;
-
   const isChanging = (sum === 6 || sum === 9);
   const isYang = (sum === 7 || sum === 9);
   divinationState.lines.push({ value: sum, changing: isChanging, yang: isYang });
   divinationState.currentLine++;
-
-  const coinSymbols = { 6: '⚋⚋⚋', 7: '⚊⚋⚊', 8: '⚋⚊⚋', 9: '⚊⚊⚊' };
-  const coinMeanings = { 6: 'Old Yin — changing', 7: 'Young Yang — stable', 8: 'Young Yin — stable', 9: 'Old Yang — changing' };
-
+  const symbols = { 6: '⚋⚋⚋', 7: '⚊⚋⚊', 8: '⚋⚊⚋', 9: '⚊⚊⚊' };
+  const mean = t('coin_meanings');
   coinDisplay.innerHTML = `
-    <div style="font-size:2rem;margin-bottom:0.3rem;">${coinSymbols[sum]}</div>
-    <div style="font-size:0.8rem;color:${isChanging ? 'var(--cinnabar)' : 'var(--ink-3)'}">${coinMeanings[sum]}</div>`;
-
+    <div style="font-size:2rem;margin-bottom:0.3rem;">${symbols[sum]}</div>
+    <div style="font-size:0.8rem;color:${isChanging ? 'var(--cinnabar)' : 'var(--ink-3)'}">${mean[sum]}</div>`;
   renderLines();
   if (divinationState.currentLine >= 6) setTimeout(() => revealResult(), 1200);
 }
@@ -424,8 +629,8 @@ function renderLines() {
 function getHexagramNumber(lines) {
   let binary = 0;
   for (let i = 0; i < 6; i++) if (lines[i].yang) binary |= (1 << i);
-  const binaryToKingWen = [2,23,8,20,16,35,45,12,15,52,39,53,62,56,31,33,7,4,29,59,40,64,47,6,46,18,48,57,32,50,28,44,24,27,3,42,51,21,17,25,36,22,63,37,55,30,49,13,19,41,60,61,54,38,58,10,11,26,5,9,34,14,43,1];
-  return binaryToKingWen[binary] || 1;
+  const map = [2,23,8,20,16,35,45,12,15,52,39,53,62,56,31,33,7,4,29,59,40,64,47,6,46,18,48,57,32,50,28,44,24,27,3,42,51,21,17,25,36,22,63,37,55,30,49,13,19,41,60,61,54,38,58,10,11,26,5,9,34,14,43,1];
+  return map[binary] || 1;
 }
 
 function revealResult() {
@@ -433,57 +638,16 @@ function revealResult() {
   const hexNum = getHexagramNumber(lines);
   const hex = ICHING.find(h => h.n === hexNum);
   if (!hex) return;
-
   consumeReading();
   updateCreditBadge();
   divinationState.result = hex;
   updateSteps();
-
   const changingIdx = lines.map((l, i) => l.changing ? i : -1).filter(i => i >= 0);
-
-  let cardHTML = `
-    <div class="result-card">
-      <div class="hexagram-number">Hexagram ${hex.n}</div>
-      <div class="hexagram-name">${hex.name}</div>
-      <div class="hexagram-name-cn">${hex.cn}</div>
-      <div class="hex-symbol">${hex.symbol}</div>
-      <div class="judgment-label">Judgment</div>
-      <div class="judgment-text">"${hex.judgment}"</div>
-      <div class="interpretation">${hex.interpretation}</div>`;
-
-  if (changingIdx.length > 0) {
-    const changedLines = lines.map(l => l.changing ? { ...l, yang: !l.yang, changing: false } : { ...l });
-    const changedNum = getHexagramNumber(changedLines);
-    const changedHex = ICHING.find(h => h.n === changedNum);
-    if (changedHex && changedHex.n !== hex.n) {
-      cardHTML += `
-        <div style="margin:1.5rem 0;padding:1rem;border:1px solid var(--ink-5);text-align:center;">
-          <div style="font-size:0.75rem;color:var(--cinnabar);letter-spacing:0.12em;margin-bottom:0.5rem;">CHANGING TO</div>
-          <div style="font-weight:600;">${changedHex.name}</div>
-          <div style="color:var(--ink-4);font-size:0.9rem;">${changedHex.cn}</div>
-          <div class="hex-symbol" style="font-size:1.3rem;margin:0.3rem 0;">${changedHex.symbol}</div>
-          <div style="font-style:italic;color:var(--ink-3);font-size:0.9rem;">"${changedHex.judgment}"</div>
-        </div>`;
-    }
-  }
-
-  if (hex.wellness) {
-    cardHTML += `<div class="wellness-tip"><strong>☯ Wellness Guidance</strong><br>${hex.wellness}</div>`;
-  }
-
-  cardHTML += `
-      <div class="result-actions">
-        <button class="btn-primary" onclick="startDivination()">Cast Again</button>
-        <button class="btn-secondary" onclick="shareResult()">📤 Share & Earn</button>
-        <button class="btn-secondary" onclick="navigate('gallery')">📖 Gallery</button>
-      </div>
-    </div>`;
-
-  document.getElementById('result-card').innerHTML = cardHTML;
+  document.getElementById('result-card').innerHTML = innerResultCard(hex, changingIdx, lines);
   document.getElementById('result-card').scrollIntoView({ behavior: 'smooth' });
 }
 
-// --- Gallery ---
+// ====== GALLERY ======
 function renderGallery() {
   const grid = document.getElementById('gallery-grid');
   if (!grid) return;
@@ -505,34 +669,14 @@ function showHexDetail(n) {
   if (!hex) return;
   divinationState.result = hex;
   divinationState.lines = [];
-
-  let cardHTML = `
-    <div class="result-card">
-      <div class="hexagram-number">Hexagram ${hex.n}</div>
-      <div class="hexagram-name">${hex.name}</div>
-      <div class="hexagram-name-cn">${hex.cn}</div>
-      <div class="hex-symbol">${hex.symbol}</div>
-      <div class="judgment-label">Judgment</div>
-      <div class="judgment-text">"${hex.judgment}"</div>
-      <div class="interpretation">${hex.interpretation}</div>`;
-  if (hex.wellness) {
-    cardHTML += `<div class="wellness-tip"><strong>☯ Wellness Guidance</strong><br>${hex.wellness}</div>`;
-  }
-  cardHTML += `
-      <div class="result-actions">
-        <button class="btn-primary" onclick="startDivination()">Cast Your Own</button>
-        <button class="btn-secondary" onclick="navigate('gallery')">Back to Gallery</button>
-      </div>
-    </div>`;
-
   navigate('divination');
   document.getElementById('hex-area').innerHTML = '';
   document.getElementById('coin-result').innerHTML = '';
-  document.getElementById('result-card').innerHTML = cardHTML;
+  document.getElementById('result-card').innerHTML = innerResultCard(hex, [], []);
   document.getElementById('result-card').scrollIntoView({ behavior: 'smooth' });
 }
 
-// --- Wellness ---
+// ====== WELLNESS ======
 function renderWellness() {
   const grid = document.getElementById('wellness-grid');
   if (!grid) return;
@@ -540,47 +684,44 @@ function renderWellness() {
   WELLNESS.forEach(w => {
     html += `
       <div class="wellness-card">
-        <div class="move-num">Movement ${w.id} · ${w.element}</div>
+        <div class="move-num">${t('wellness_benefits') === 'Benefits:' ? 'Movement' : '第'} ${w.id} · ${w.element}</div>
         <h3>${w.name}</h3>
         <div style="font-size:0.9rem;color:var(--ink-4);margin-bottom:0.8rem;">${w.cn}</div>
         <p>${w.description}</p>
-        <p style="margin-top:0.8rem;color:var(--jade);font-size:0.85rem;"><strong>Benefits:</strong> ${w.benefit}</p>
+        <p style="margin-top:0.8rem;color:var(--jade);font-size:0.85rem;"><strong>${t('wellness_benefits')}</strong> ${w.benefit}</p>
       </div>`;
   });
   grid.innerHTML = html;
 }
 
-// --- Keyboard ---
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && document.activeElement === document.getElementById('question-input')) tossCoins();
-  if (e.key === ' ' && divinationState.currentLine < 6 && document.getElementById('divination').classList.contains('active')) {
-    e.preventDefault();
-    tossCoins();
-  }
-});
-
-// --- Toast ---
+// ====== TOAST ======
 function showToast(msg) {
   const existing = document.getElementById('auto-toast');
   if (existing) existing.remove();
   const toast = document.createElement('div');
   toast.id = 'auto-toast';
-  toast.style.cssText = `position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);z-index:300;background:var(--ink-1);color:var(--paper);padding:1rem 2rem;font-family:'Cormorant Garamond',serif;font-size:1rem;border:1px solid var(--ink-5);box-shadow:0 8px 30px var(--shadow-strong);animation:slideUp 0.5s cubic-bezier(0.4,0,0.2,1);max-width:90vw;text-align:center;`;
+  toast.style.cssText = `position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);z-index:300;background:var(--ink-1);color:var(--paper);padding:1rem 2rem;font-family:inherit;font-size:1rem;border:1px solid var(--ink-5);box-shadow:0 8px 30px var(--shadow-strong);animation:slideUp 0.5s cubic-bezier(0.4,0,0.2,1);max-width:90vw;text-align:center;`;
   toast.textContent = msg;
   document.body.appendChild(toast);
   setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.5s'; setTimeout(() => toast.remove(), 500); }, 4000);
 }
 
-// --- Init ---
+// ====== INIT ======
 if (!document.querySelector('#slideUp-keyframes')) {
-  const style = document.createElement('style');
-  style.id = 'slideUp-keyframes';
-  style.textContent = '@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
-  document.head.appendChild(style);
+  const s = document.createElement('style');
+  s.id = 'slideUp-keyframes';
+  s.textContent = '@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
+  document.head.appendChild(s);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Restore language
+  const savedLang = localStorage.getItem(LANG_KEY) || 'en';
+  setLang(savedLang);
+
   updateCreditBadge();
+
+  // Mountain SVG
   const mountainEl = document.querySelector('.hero-mountain');
   if (mountainEl) {
     mountainEl.innerHTML = `
@@ -595,5 +736,13 @@ document.addEventListener('DOMContentLoaded', () => {
         <ellipse cx="300" cy="175" rx="280" ry="15" fill="#f5f0e8" opacity="0.4"/>
         <circle cx="480" cy="45" r="16" fill="#c43a31" fill-opacity="0.07"/>
       </svg>`;
+  }
+});
+
+// Keyboard
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && document.activeElement === document.getElementById('question-input')) tossCoins();
+  if (e.key === ' ' && divinationState.currentLine < 6 && document.getElementById('divination').classList.contains('active')) {
+    e.preventDefault(); tossCoins();
   }
 });

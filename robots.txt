@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Sitemap: https://azumilove.github.io/iching-oracle/sitemap.xml
+
+# Google AdSense crawler
+User-agent: Mediapartners-Google
+Allow: /

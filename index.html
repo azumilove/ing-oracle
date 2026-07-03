@@ -7,47 +7,34 @@
   <meta name="description" content="Cast the ancient Chinese coins and receive wisdom from the I-Ching. Discover your hexagram, explore Taoist wellness practices, and connect with 3,000 years of Eastern philosophy.">
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☯</text></svg>">
-  <!-- Google AdSense -->
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
 </head>
 <body>
 
-<!-- Ad Left Rail -->
+<!-- Ad Left Rail (static, scrolls away naturally) -->
 <div class="ad-rail ad-left" id="ad-left">
-  <div class="ad-label">Advertisement</div>
-  <div class="ad-slot">
-    <!-- AdSense Ad Unit -->
-    <ins class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-         data-ad-slot="0000000000"
-         data-ad-format="vertical"
-         data-full-width-responsive="false"></ins>
-  </div>
+  <div class="ad-label" data-i18n="ad_label">Advertisement</div>
+  <div class="ad-slot" id="ad-left-content"></div>
 </div>
 
 <!-- Ad Right Rail -->
 <div class="ad-rail ad-right" id="ad-right">
-  <div class="ad-label">Advertisement</div>
-  <div class="ad-slot">
-    <ins class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-         data-ad-slot="0000000001"
-         data-ad-format="vertical"
-         data-full-width-responsive="false"></ins>
-  </div>
+  <div class="ad-label" data-i18n="ad_label">Advertisement</div>
+  <div class="ad-slot" id="ad-right-content"></div>
 </div>
 
 <!-- Navigation -->
 <nav>
   <a href="#" class="brand" onclick="navigate('home')">I-Ching <span>Oracle</span></a>
   <ul class="links">
-    <li><a href="#" data-page="home" class="active" onclick="navigate('home')">Home</a></li>
-    <li><a href="#" data-page="divination" onclick="startDivination()">Cast</a></li>
-    <li><a href="#" data-page="gallery" onclick="navigate('gallery')">64 Gates</a></li>
-    <li><a href="#" data-page="wellness" onclick="navigate('wellness')">Wellness</a></li>
-    <li><a href="#" onclick="showCreditModal()" style="color:var(--cinnabar);" title="Readings &amp; Share">☯ <span id="credit-badge">3</span></a></li>
+    <li><a href="#" data-page="home" class="active" data-i18n="nav_home" onclick="navigate('home')">Home</a></li>
+    <li><a href="#" data-page="divination" data-i18n="nav_cast" onclick="startDivination()">Cast</a></li>
+    <li><a href="#" data-page="gallery" data-i18n="nav_gallery" onclick="navigate('gallery')">64 Gates</a></li>
+    <li><a href="#" data-page="wellness" data-i18n="nav_wellness" onclick="navigate('wellness')">Wellness</a></li>
+    <li><a href="#" onclick="showCreditModal()" style="color:var(--cinnabar);">☯ <span id="credit-badge">3</span></a></li>
+    <li class="lang-toggle">
+      <button data-lang="en" class="active" onclick="setLang('en')">EN</button>
+      <button data-lang="zh" onclick="setLang('zh')">中</button>
+    </li>
   </ul>
 </nav>
 
@@ -55,34 +42,37 @@
 <div id="home" class="page active">
   <div class="hero-mountain"></div>
   <div class="hero-coin" onclick="startDivination()" title="Begin your divination">☯</div>
-  <h1 class="hero-title">I-Ching Oracle</h1>
-  <p class="hero-subtitle">Cast three coins. The ancient Chinese wisdom answers.</p>
-  <button class="btn-primary" onclick="startDivination()">Begin Your Divination</button>
+  <h1 class="hero-title" data-i18n="home_title">I-Ching Oracle</h1>
+  <p class="hero-subtitle" data-i18n="home_subtitle">Cast three coins. The ancient Chinese wisdom answers.</p>
+  <button class="btn-primary" onclick="startDivination()" data-i18n="home_btn">Begin Your Divination</button>
 </div>
 
 <!-- DIVINATION -->
 <div id="divination" class="page">
   <div class="container">
-    <h2>Cast the Oracle</h2>
-    <p style="color:var(--ink-3);margin-bottom:2rem;">Hold your question in your heart. Press <strong>Space</strong> or click to cast the coins six times.</p>
+    <h2 data-i18n="div_title">Cast the Oracle</h2>
+    <p style="color:var(--ink-3);margin-bottom:2rem;" data-i18n="div_desc">
+      Hold your question in your heart. Press Space or click to cast the coins six times.
+    </p>
 
     <div class="divination-steps">
       <div class="step active">
         <div class="step-num">1</div>
-        <span>Cast Coins</span>
+        <span data-i18n="div_step1">Cast Coins</span>
       </div>
       <div class="step">
         <div class="step-num">2</div>
-        <span>Build Hexagram</span>
+        <span data-i18n="div_step2">Build Hexagram</span>
       </div>
       <div class="step">
         <div class="step-num">3</div>
-        <span>Read Wisdom</span>
+        <span data-i18n="div_step3">Read Wisdom</span>
       </div>
     </div>
 
     <div class="question-area">
       <input type="text" id="question-input" class="question-input"
+             data-i18n-placeholder="div_placeholder"
              placeholder="What is in your heart? (optional)"
              maxlength="120">
     </div>
@@ -90,10 +80,10 @@
     <div class="coin-container" id="coin-result"></div>
 
     <div class="hexagram-area" id="hex-area">
-      <p style="color:var(--ink-4);font-style:italic;">Focus on your question. Then toss the coins.</p>
+      <p style="color:var(--ink-4);font-style:italic;" data-i18n="div_focus">Focus on your question. Then toss the coins.</p>
     </div>
 
-    <button class="btn-primary" id="toss-btn" onclick="tossCoins()" style="margin-bottom:2rem;">
+    <button class="btn-primary" id="toss-btn" onclick="tossCoins()" style="margin-bottom:2rem;" data-i18n="div_toss">
       Toss the Coins
     </button>
 
@@ -101,13 +91,8 @@
 
     <!-- In-content Ad -->
     <div class="ad-inline" id="ad-inline">
-      <div class="ad-label">Advertisement</div>
-      <ins class="adsbygoogle"
-           style="display:block;text-align:center;"
-           data-ad-layout="in-article"
-           data-ad-format="fluid"
-           data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-           data-ad-slot="0000000002"></ins>
+      <div class="ad-label" data-i18n="ad_label">Advertisement</div>
+      <div id="ad-inline-content" style="min-height:60px;display:flex;align-items:center;justify-content:center;"></div>
     </div>
   </div>
 </div>
@@ -115,8 +100,10 @@
 <!-- GALLERY -->
 <div id="gallery" class="page">
   <div class="container">
-    <h2>The 64 Gates</h2>
-    <p style="color:var(--ink-3);margin-bottom:2rem;">Browse every hexagram. Click any to read its wisdom. Each is a doorway into the ancient Chinese understanding of change.</p>
+    <h2 data-i18n="gallery_title">The 64 Gates</h2>
+    <p style="color:var(--ink-3);margin-bottom:2rem;" data-i18n="gallery_desc">
+      Browse every hexagram. Click any to read its wisdom. Each is a doorway into the ancient Chinese understanding of change.
+    </p>
     <div class="hex-grid" id="gallery-grid"></div>
   </div>
 </div>
@@ -124,28 +111,33 @@
 <!-- WELLNESS -->
 <div id="wellness" class="page">
   <div class="container">
-    <h2>Taoist Wellness</h2>
-    <p style="color:var(--ink-3);margin-bottom:2rem;">The Eight Brocades (八段锦) — an ancient qigong practice used by Taoist masters for over a thousand years. Simple movements, profound effects.</p>
+    <h2 data-i18n="wellness_title">Taoist Wellness</h2>
+    <p style="color:var(--ink-3);margin-bottom:2rem;" data-i18n="wellness_desc">
+      The Eight Brocades (八段锦) — an ancient qigong practice used by Taoist masters for over a thousand years. Simple movements, profound effects.
+    </p>
     <div class="wellness-grid" id="wellness-grid"></div>
   </div>
 </div>
 
 <footer>
-  <p>I-Ching Oracle — Bridging ancient Eastern wisdom with the modern seeker.</p>
+  <p id="footer-line1" data-i18n="footer_line1">I-Ching Oracle — Bridging ancient Eastern wisdom with the modern seeker.</p>
   <p style="margin-top:0.5rem;">
-    <a href="#" onclick="showCreditModal()" style="color:var(--cinnabar);text-decoration:none;">📤 Share to Earn Readings</a>
+    <a href="#" onclick="showCreditModal()" style="color:var(--cinnabar);text-decoration:none;" id="footer-share" data-i18n="footer_share">📤 Share to Earn Readings</a>
     &nbsp;·&nbsp;
-    <a href="#" onclick="showCreditModal()" style="color:var(--ink-4);">More Readings</a>
+    <a href="#" onclick="showCreditModal()" style="color:var(--ink-4);" id="footer-more" data-i18n="footer_more">More Readings</a>
   </p>
-  <p style="margin-top:0.5rem;">☯ 道可道，非常道 ☯</p>
+  <p style="margin-top:0.5rem;">
+    <a href="privacy.html" style="color:var(--ink-4);">Privacy Policy</a>
+    &nbsp;·&nbsp;
+    <a href="terms.html" style="color:var(--ink-4);">Terms of Service</a>
+    &nbsp;·&nbsp;
+    <a href="about.html" style="color:var(--ink-4);">About & Contact</a>
+  </p>
+  <p style="margin-top:0.5rem;" data-i18n="footer_tao">☯ 道可道，非常道 ☯</p>
 </footer>
 
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
-
-<!-- Initialize AdSense -->
-<script>
-  try { (adsbygoogle = window.adsbygoogle || []).push({}); } catch(e) {}
-</script>
+<script src="js/ads.js"></script>
 </body>
 </html>
